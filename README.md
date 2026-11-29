@@ -1,11 +1,10 @@
 # FTLinearActivityIndicator
 
-[![Version](https://img.shields.io/cocoapods/v/FTLinearActivityIndicator.svg?style=flat)](http://cocoapods.org/pods/FTLinearActivityIndicator)
+[![Version](https://img.shields.io/cocoapods/v/FTLinearActivityIndicator.svg?style=flat)](https://github.com/futuretap/FTLinearActivityIndicator)
 [![Swift Package Manager compatible](https://img.shields.io/badge/SPM-compatible-brightgreen.svg)](https://swiftpackageindex.com/futuretap/FTLinearActivityIndicator)
 [![License](https://img.shields.io/cocoapods/l/FTLinearActivityIndicator.svg?style=flat)](https://creativecommons.org/licenses/by-sa/4.0/)
-[![Platform](https://img.shields.io/cocoapods/p/FTLinearActivityIndicator.svg?style=flat)](http://cocoapods.org/pods/FTLinearActivityIndicator)
-[![Sponsor](https://img.shields.io/badge/Sponsor-ff40a0)](https://github.com/sponsors/futuretap)
-[![Mastodon](https://img.shields.io/mastodon/follow/000010558?domain=https%3A%2F%2Fmastodon.cloud)](https://mastodon.cloud/@ortwingentz)
+[[![Sponsor](https://img.shields.io/badge/Sponsor-ff40a0)](https://github.com/sponsors/futuretap)
+[![Mastodon](https://img.shields.io/mastodon/follow/000010558?domain=https%3A%2F%2Fmastodon.cloud)](https://mastodon.social/@ortwingentz)
 
 Since iOS 18, network activity indicator is no longer displayed. iPhones with a notch or Dynamic Island 
 [never displayed it](http://www.futuretap.com/blog/fix-for-the-missing-network-activity-indicator-on-iphone-x).
@@ -43,24 +42,13 @@ Include a `FTLinearActivityIndicator` view in your storyboard or instantiate it 
 
 ## Installation
 
-FTLinearActivityIndicator is available through [Swift Package Manager](https://swiftpackageindex.com/futuretap/FTLinearActivityIndicator) or [CocoaPods](http://cocoapods.org). 
+FTLinearActivityIndicator is available through [Swift Package Manager](https://swiftpackageindex.com/futuretap/FTLinearActivityIndicator)[](http://cocoapods.org). 
 
 ### Swift Package Manager
 To install FTLinearActivityIndicator using [Swift Package Manager](https://github.com/apple/swift-package-manager) you can follow the [tutorial published by Apple](https://developer.apple.com/documentation/xcode/adding_package_dependencies_to_your_app) using the URL for the FTLinearActivityIndicator repo with the current version:
 
 1. In Xcode, select “File” → “Add Packages…”
 1. Enter `https://github.com/futuretap/FTLinearActivityIndicator.git`
-
-### CocoaPods
-To install FTLinearActivityIndicator via CocoaPods, add the following line to your Podfile:
-
-```ruby
-pod 'FTLinearActivityIndicator'
-```
-
-Then run `pod install`.
-
-To open an example project, just call `pod try FTLinearActivityIndicator` on the command line.
 
 ## Author
 Developed by [Ortwin Gentz](https://www.futuretap.com/about/ortwin-gentz) ([Mastodon](https://mastodon.cloud/@ortwingentz)) and used in [FutureTap](https://www.futuretap.com)’s [Where To?](https://wheretoapp.com) and [Streets](https://streets.app) apps – we eat our own dog food!
