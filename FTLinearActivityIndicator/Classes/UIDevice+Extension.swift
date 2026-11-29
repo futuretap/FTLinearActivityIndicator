@@ -41,14 +41,19 @@ public enum ModelName: String {
 	case iPhone17Pro = "iPhone18,1"
 	case iPhone17ProMax = "iPhone18,2"
 	case iPhone17 = "iPhone18,3"
+	case iPhone17e = "iPhone18,5"
+	case iPhone18Pro = "iPhone19,2"
+	case iPhone18ProMax = "iPhone19,3"
+	case iPhone18ProMaxGlobal = "iPhone19,7"
 	case iPhoneAir = "iPhone18,4"
 	case iPhoneSE2 = "iPhone12,8"
 	case iPhoneSE3 = "iPhone14,6"
+	case iPhoneDuo = "iPhone19,4"
 }
 
 public extension UIDevice {
-	var ftModelName: ModelName? {
-		let result: String
+	/// The hardware model identifier, e.g. "iPhone17,3". In the simulator, the simulated device's identifier.
+	var ftModelIdentifier: String {
 		var systemInfo = utsname()
 		uname(&systemInfo)
 		let machineMirror = Mirror(reflecting: systemInfo.machine)
@@ -58,10 +63,17 @@ public extension UIDevice {
 		}
 		// When running in simulator, identifier will be one of "i386", "x86_64", "arm64" instead of what we want.
 		switch identifier {
-		case "i386", "x86_64", "arm64": result = ProcessInfo().environment["SIMULATOR_MODEL_IDENTIFIER"] ?? identifier
-		default: result = identifier
+		case "i386", "x86_64", "arm64": return ProcessInfo().environment["SIMULATOR_MODEL_IDENTIFIER"] ?? identifier
+		default: return identifier
 		}
-        
-		return .init(rawValue: result)
+	}
+
+	var ftModelName: ModelName? {
+		.init(rawValue: ftModelIdentifier)
+	}
+
+	/// True if the app runs on iPad hardware, including iPhone compatibility mode (where `userInterfaceIdiom` is `.phone`).
+	var ftIsIPadHardware: Bool {
+		ftModelIdentifier.hasPrefix("iPad")
 	}
 }

@@ -12,16 +12,14 @@ import UIKit
 extension UIApplication {
 	@objc final public class func configureLinearNetworkActivityIndicatorIfNeeded() {
 #if !targetEnvironment(macCatalyst) && (swift(<5.9) || !os(visionOS))
-		if UIDevice.current.userInterfaceIdiom != .pad {
-			if #available(iOS 18.0, *) {
-				configureLinearNetworkActivityIndicator()
-			}
-			// detect notch
-			if let window = shared.windows.first, window.safeAreaInsets.bottom > 0.0 {
-				configureLinearNetworkActivityIndicator()
-			}
+		if #available(iOS 18.0, *) {
+			configureLinearNetworkActivityIndicator()
 		}
-		#endif
+		// detect notch (iPhone) or home indicator (iPad)
+		if let window = shared.windows.first, window.safeAreaInsets.bottom > 0.0 {
+			configureLinearNetworkActivityIndicator()
+		}
+#endif
 	}
 
 #if !targetEnvironment(macCatalyst) && (swift(<5.9) || !os(visionOS))
@@ -39,6 +37,51 @@ extension UIApplication {
 		static var indicatorWindowKey: UInt8 = 0
 		static var indicatorVisibleKey: UInt8 = 0
 	}
+
+	// notched iPhones differ in corner radius and right notch width
+	// => lookup margin from right window edge, and width
+	private static let indicatorLayouts: [ModelName: (CGFloat, CGFloat)] = [
+		.iPhoneX1: (74, 44),
+		.iPhoneX2: (74, 44),
+		.iPhoneXs: (74, 44),
+		.iPhoneXsMax1: (74, 44),
+		.iPhoneXsMax2: (74, 44),
+		.iPhoneXR: (70, 40),
+		.iPhone11: (70, 40),
+		.iPhone11Pro: (60, 34),
+		.iPhone11ProMax: (74, 44),
+		.iPhone12Mini: (60, 30),
+		.iPhone12: (72, 34),
+		.iPhone12Pro: (72, 34),
+		.iPhone12ProMax: (80, 42),
+		.iPhone13Mini: (60, 30),
+		.iPhone13: (72, 34),
+		.iPhone13Pro: (72, 34),
+		.iPhone13ProMax: (80, 42),
+		.iPhone14: (72, 34),
+		.iPhone14Plus: (80, 42),
+		.iPhone14Pro: (72, 34),
+		.iPhone14ProMax: (80, 42),
+		.iPhone15: (72, 34),
+		.iPhone15Plus: (80, 42),
+		.iPhone15Pro: (72, 34),
+		.iPhone15ProMax: (80, 42),
+		.iPhone16: (84, 36),
+		.iPhone16Plus: (96, 42),
+		.iPhone16Pro: (86, 38),
+		.iPhone16ProMax: (96, 42),
+		.iPhone16e: (84, 36),
+		.iPhone17: (84, 36),
+		.iPhone17Pro: (86, 38),
+		.iPhone17ProMax: (96, 42),
+		.iPhone18Pro: (86, 38),
+		.iPhone18ProMax: (96, 42),
+		.iPhone18ProMaxGlobal: (96, 42),
+		.iPhoneAir: (86, 38),
+		.iPhoneSE2: (177, 40),
+		.iPhoneSE3: (177, 40),
+		.iPhoneDuo: (177, 40),
+	]
 
 	var indicatorWindow: UIWindow? {
 		get {
@@ -68,72 +111,41 @@ extension UIApplication {
 			
 			if newValue {
 				if indicatorWindow == nil {
-					let frame = CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width, height: 12)
-					indicatorWindow = UIWindow(frame: frame)
+					// With the UIScene life cycle, a window is only displayed if it is attached to a window scene.
+					let windowScenes = connectedScenes.compactMap { $0 as? UIWindowScene }
+					let windowScene = windowScenes.first { $0.activationState == .foregroundActive } ?? windowScenes.first
+					// The window covers the whole scene so UIKit resizes it on rotation and folding; it never receives touches.
+					let bounds = windowScene?.coordinateSpace.bounds ?? UIScreen.main.bounds
+					if let windowScene {
+						indicatorWindow = FTIndicatorWindow(windowScene: windowScene)
+					} else {
+						indicatorWindow = FTIndicatorWindow(frame: bounds)
+					}
+					indicatorWindow?.frame = bounds
 					indicatorWindow?.windowLevel = UIWindow.Level.statusBar + 1
 					indicatorWindow?.isUserInteractionEnabled = false
 					if #available(iOS 17.0, *) {
-						indicatorWindow?.registerForTraitChanges([UITraitUserInterfaceStyle.self], handler: { (newTC: UITraitEnvironment, previousTraitCollection: UITraitCollection) in
+						indicatorWindow?.registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitHorizontalSizeClass.self, UITraitVerticalSizeClass.self], handler: { (newTC: UITraitEnvironment, previousTraitCollection: UITraitCollection) in
 							self.ftUpdateNetworkActivityIndicatorAppearance()
 						})
 					}
-					// notched iPhones differ in corner radius and right notch width
-					// => lookup margin from right window edge, and width
-					let layout: [ModelName: (CGFloat, CGFloat)] = [
-						.iPhoneX1: (74, 44),
-						.iPhoneX2: (74, 44),
-						.iPhoneXs: (74, 44),
-						.iPhoneXsMax1: (74, 44),
-						.iPhoneXsMax2: (74, 44),
-						.iPhoneXR: (70, 40),
-						.iPhone11: (70, 40),
-						.iPhone11Pro: (60, 34),
-						.iPhone11ProMax: (74, 44),
-						.iPhone12Mini: (60, 30),
-						.iPhone12: (72, 34),
-						.iPhone12Pro: (72, 34),
-						.iPhone12ProMax: (80, 42),
-						.iPhone13Mini: (60, 30),
-						.iPhone13: (72, 34),
-						.iPhone13Pro: (72, 34),
-						.iPhone13ProMax: (80, 42),
-						.iPhone14: (72, 34),
-						.iPhone14Plus: (80, 42),
-						.iPhone14Pro: (72, 34),
-						.iPhone14ProMax: (80, 42),
-						.iPhone15: (72, 34),
-						.iPhone15Plus: (80, 42),
-						.iPhone15Pro: (72, 34),
-						.iPhone15ProMax: (80, 42),
-						.iPhone16: (84, 36),
-						.iPhone16Plus: (96, 42),
-						.iPhone16Pro: (86, 38),
-						.iPhone16ProMax: (96, 42),
-						.iPhone16e: (84, 36),
-						.iPhone17: (84, 36),
-						.iPhone17Pro: (86, 38),
-						.iPhone17ProMax: (96, 42),
-						.iPhoneAir: (86, 38),
-						.iPhoneSE2: (177, 40),
-						.iPhoneSE3: (177, 40),
-					]
-					let modelName = UIDevice.current.ftModelName
-					let config = modelName.flatMap { layout[$0] } ?? (84, 36)
-					
-					let x = indicatorWindow!.frame.width - config.0
-					let width = config.1
-					
-					let indicator = FTLinearActivityIndicator(frame: CGRect(x: x, y: 7, width: width, height: 4.5))
-					if [.iPhoneSE2, .iPhoneSE3].contains(modelName) {
-						indicator.frame = CGRect(x: 172, y: 1.5, width: 31, height: 3)
-					}
+					let indicator = FTLinearActivityIndicator(frame: .zero)
 					indicator.isUserInteractionEnabled = false
 					indicator.hidesWhenStopped = false
+					// A window without a root view controller keeps the geometry of the orientation it was created in
+					// and is rendered squashed after rotating or folding, so host the indicator in a clear root view controller.
+					let rootViewController = UIViewController()
+					rootViewController.view.backgroundColor = .clear
+					rootViewController.view.isUserInteractionEnabled = false
+					rootViewController.view.addSubview(indicator)
+					indicatorWindow?.rootViewController = rootViewController
+					// The animation derives its distance from the bounds, so size the indicator before starting it.
+					ftLayoutLinearNetworkActivityIndicator()
 					indicator.startAnimating()
-					indicatorWindow?.addSubview(indicator)
 				}
 			}
-			guard let indicator = indicatorWindow?.subviews.first as? FTLinearActivityIndicator else {return}
+			guard let indicator = indicatorWindow?.rootViewController?.view.subviews.first as? FTLinearActivityIndicator else {return}
+			ftLayoutLinearNetworkActivityIndicator()
 			if #available(iOS 13.0, *) {
 				let style = indicatorWindow?.windowScene?.statusBarManager?.statusBarStyle ?? .default
 				indicator.tintColor = switch style {
@@ -161,6 +173,43 @@ extension UIApplication {
 		}
 	}
 
+	func ftLayoutLinearNetworkActivityIndicator() {
+		guard let window = indicatorWindow,
+			  let indicator = window.rootViewController?.view.subviews.first as? FTLinearActivityIndicator else { return }
+		// The scene's coordinate space is the source of truth; the window frame might lag behind a rotation or fold.
+		let bounds = window.windowScene?.coordinateSpace.bounds ?? window.bounds
+		if window.frame != bounds {
+			window.frame = bounds
+		}
+
+		let modelName = UIDevice.current.ftModelName
+		let config = modelName.flatMap { Self.indicatorLayouts[$0] } ?? (84, 36)
+		let isSE = [.iPhoneSE2, .iPhoneSE3].contains(modelName)
+		let isLandscape = bounds.width > bounds.height
+
+		// In iPhone compatibility mode on an iPad, the idiom is .phone, so the app is treated like a phone.
+		let isPad = UIDevice.current.userInterfaceIdiom == .pad
+
+		var frame = isSE
+			? CGRect(x: 172, y: 1.5, width: 31, height: 3)
+			: CGRect(x: bounds.width - config.0, y: 7, width: config.1, height: 4.5)
+		// iPads have no sensor housing: show the indicator on top of the Wi-Fi and battery icons
+		// (percentage, battery icon and margin take up roughly 115 pt) in the 24 pt status bar.
+		if isPad {
+			frame = CGRect(x: bounds.width - 65, y: 3, width: 50, height: 3.5)
+		}
+		// In landscape, and on the Duo in all orientations, the sensor housing is centered horizontally.
+		// In iPhone compatibility mode on an iPad, there is no sensor housing either: always center.
+		let isPhoneCompatOnPad = !isPad && UIDevice.current.ftIsIPadHardware
+		let isCentered = !isPad && (isLandscape || isPhoneCompatOnPad || modelName == .iPhoneDuo)
+		if isCentered {
+			frame.origin.x = ((bounds.width - frame.width) / 2).rounded()
+		}
+		indicator.frame = frame
+		// Keep the position correct if the window is resized before the next layout pass.
+		indicator.autoresizingMask = isCentered ? [.flexibleLeftMargin, .flexibleRightMargin] : [.flexibleLeftMargin]
+	}
+
 	func ftUpdateNetworkActivityIndicatorAppearance() {
 		self.indicatorWindow?.isHidden = !self.isNetworkActivityIndicatorVisible || self.isStatusBarHidden
 		isNetworkActivityIndicatorVisible = isNetworkActivityIndicatorVisible
@@ -175,6 +224,8 @@ extension UIViewController {
 		DispatchQueue.once {
 			swizzle(original: #selector(setNeedsStatusBarAppearanceUpdate),
 					swizzled: #selector(ftSetNeedsStatusBarAppearanceUpdate))
+			swizzle(original: #selector(viewWillTransition(to:with:)),
+					swizzled: #selector(ftViewWillTransition(to:with:)))
 		}
 	}
 
@@ -183,6 +234,24 @@ extension UIViewController {
 		UIApplication.shared.ftUpdateNetworkActivityIndicatorAppearance()
 	}
 
+	// Rotation, folding and unfolding: reposition the indicator once the new geometry is in place.
+	@objc func ftViewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+		self.ftViewWillTransition(to: size, with: coordinator)
+		coordinator.animate(alongsideTransition: { _ in
+			UIApplication.shared.ftLayoutLinearNetworkActivityIndicator()
+		}, completion: { _ in
+			UIApplication.shared.ftLayoutLinearNetworkActivityIndicator()
+		})
+	}
+
+}
+
+@available(iOSApplicationExtension, unavailable)
+private class FTIndicatorWindow: UIWindow {
+	override func layoutSubviews() {
+		super.layoutSubviews()
+		UIApplication.shared.ftLayoutLinearNetworkActivityIndicator()
+	}
 }
 
 // https://stackoverflow.com/a/39983813/235297
