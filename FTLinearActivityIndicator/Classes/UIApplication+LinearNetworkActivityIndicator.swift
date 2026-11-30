@@ -83,6 +83,12 @@ extension UIApplication {
 		.iPhoneDuo: (177, 40),
 	]
 
+	@available(iOS 13.0, *)
+	private var ftPreferredWindowScene: UIWindowScene? {
+		let windowScenes = connectedScenes.compactMap { $0 as? UIWindowScene }
+		return windowScenes.first { $0.activationState == .foregroundActive } ?? windowScenes.first
+	}
+
 	var indicatorWindow: UIWindow? {
 		get {
 			objc_getAssociatedObject(self, &AssociatedKeys.indicatorWindowKey) as? UIWindow
@@ -111,14 +117,14 @@ extension UIApplication {
 			
 			if newValue {
 				if indicatorWindow == nil {
-					// With the UIScene life cycle, a window is only displayed if it is attached to a window scene.
-					let windowScenes = connectedScenes.compactMap { $0 as? UIWindowScene }
-					let windowScene = windowScenes.first { $0.activationState == .foregroundActive } ?? windowScenes.first
 					// The window covers the whole scene so UIKit resizes it on rotation and folding; it never receives touches.
-					let bounds = windowScene?.coordinateSpace.bounds ?? UIScreen.main.bounds
-					if let windowScene {
+					let bounds: CGRect
+					// With the UIScene life cycle (iOS 13+), a window is only displayed if it is attached to a window scene.
+					if #available(iOS 13.0, *), let windowScene = ftPreferredWindowScene {
+						bounds = windowScene.coordinateSpace.bounds
 						indicatorWindow = FTIndicatorWindow(windowScene: windowScene)
 					} else {
+						bounds = UIScreen.main.bounds
 						indicatorWindow = FTIndicatorWindow(frame: bounds)
 					}
 					indicatorWindow?.frame = bounds
@@ -177,7 +183,10 @@ extension UIApplication {
 		guard let window = indicatorWindow,
 			  let indicator = window.rootViewController?.view.subviews.first as? FTLinearActivityIndicator else { return }
 		// The scene's coordinate space is the source of truth; the window frame might lag behind a rotation or fold.
-		let bounds = window.windowScene?.coordinateSpace.bounds ?? window.bounds
+		var bounds = window.bounds
+		if #available(iOS 13.0, *), let windowScene = window.windowScene {
+			bounds = windowScene.coordinateSpace.bounds
+		}
 		if window.frame != bounds {
 			window.frame = bounds
 		}
