@@ -140,7 +140,9 @@ extension UIApplication {
 					indicator.hidesWhenStopped = false
 					// A window without a root view controller keeps the geometry of the orientation it was created in
 					// and is rendered squashed after rotating or folding, so host the indicator in a clear root view controller.
-					let rootViewController = UIViewController()
+					// FTIndicatorRootViewController forwards preferredStatusBarStyle to the main window's VC
+					// hierarchy so showing this window never causes a status bar style flash.
+					let rootViewController = FTIndicatorRootViewController()
 					rootViewController.view.backgroundColor = .clear
 					rootViewController.view.isUserInteractionEnabled = false
 					rootViewController.view.addSubview(indicator)
@@ -153,7 +155,10 @@ extension UIApplication {
 			guard let indicator = indicatorWindow?.rootViewController?.view.subviews.first as? FTLinearActivityIndicator else {return}
 			ftLayoutLinearNetworkActivityIndicator()
 			if #available(iOS 13.0, *) {
-				let style = indicatorWindow?.windowScene?.statusBarManager?.statusBarStyle ?? .default
+				// Traverse the main window's VC hierarchy via childForStatusBarStyle instead of
+				// statusBarManager.statusBarStyle, which can be polluted by the indicator window's
+				// own rootViewController returning .default.
+				let style = resolvedStatusBarStyle
 				indicator.tintColor = switch style {
 				case .lightContent: .white
 				case .darkContent: .black
@@ -223,6 +228,23 @@ extension UIApplication {
 		self.indicatorWindow?.isHidden = !self.isNetworkActivityIndicatorVisible || self.isStatusBarHidden
 		isNetworkActivityIndicatorVisible = isNetworkActivityIndicatorVisible
 	}
+
+	@available(iOS 13.0, *)
+	private var resolvedStatusBarStyle: UIStatusBarStyle {
+		guard let scene = ftPreferredWindowScene else { return .default }
+		let mainWindow = scene.windows.first { $0 != indicatorWindow && $0.isKeyWindow }
+			?? scene.windows.first { $0 != indicatorWindow && !$0.isHidden }
+		return Self.statusBarStyle(from: mainWindow?.rootViewController)
+	}
+
+	@available(iOS 13.0, *)
+	static func statusBarStyle(from vc: UIViewController?) -> UIStatusBarStyle {
+		guard let vc else { return .default }
+		if let child = vc.childForStatusBarStyle {
+			return statusBarStyle(from: child)
+		}
+		return vc.preferredStatusBarStyle
+	}
 	#endif
 }
 
@@ -261,6 +283,23 @@ private class FTIndicatorWindow: UIWindow {
 		super.layoutSubviews()
 		UIApplication.shared.ftLayoutLinearNetworkActivityIndicator()
 	}
+}
+
+// Forwards preferredStatusBarStyle to the main window's VC hierarchy so the indicator
+// window never causes a status bar style flash when it is shown or hidden.
+@available(iOSApplicationExtension, unavailable)
+private class FTIndicatorRootViewController: UIViewController {
+	@available(iOS 13.0, *)
+	override var preferredStatusBarStyle: UIStatusBarStyle {
+		let scene = view.window?.windowScene
+			?? UIApplication.shared.connectedScenes
+				.compactMap({ $0 as? UIWindowScene })
+				.first(where: { $0.activationState == .foregroundActive })
+		let mainWindow = scene?.windows.first { !($0 is FTIndicatorWindow) && $0.isKeyWindow }
+			?? scene?.windows.first { !($0 is FTIndicatorWindow) && !$0.isHidden }
+		return UIApplication.statusBarStyle(from: mainWindow?.rootViewController)
+	}
+	override var childForStatusBarStyle: UIViewController? { nil }
 }
 
 // https://stackoverflow.com/a/39983813/235297
