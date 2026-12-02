@@ -25,10 +25,10 @@ extension UIApplication {
 #if !targetEnvironment(macCatalyst) && (swift(<5.9) || !os(visionOS))
 	class func configureLinearNetworkActivityIndicator() {
 		DispatchQueue.once {
-			swizzle(original: #selector(setter: UIApplication.isNetworkActivityIndicatorVisible),
-					swizzled:  #selector(setter: ft_networkActivityIndicatorVisible))
-			swizzle(original: #selector(getter: UIApplication.isNetworkActivityIndicatorVisible),
-					swizzled:  #selector(getter: ft_networkActivityIndicatorVisible))
+			swizzle(original: NSSelectorFromString("setNetworkActivityIndicatorVisible:"),
+					swizzled:  #selector(setter: ftSwizzledNetworkActivityIndicatorVisible))
+			swizzle(original: NSSelectorFromString("isNetworkActivityIndicatorVisible"),
+					swizzled:  #selector(getter: ftSwizzledNetworkActivityIndicatorVisible))
 		}
 		UIViewController.configureLinearNetworkActivityIndicator()
 	}
@@ -36,6 +36,42 @@ extension UIApplication {
 	private struct AssociatedKeys {
 		static var indicatorWindowKey: UInt8 = 0
 		static var indicatorVisibleKey: UInt8 = 0
+	}
+
+	private var ftCurrentIndicatorVisible: Bool {
+		objc_getAssociatedObject(self, &AssociatedKeys.indicatorVisibleKey) as? Bool ?? false
+	}
+
+	private var ftIsStatusBarHidden: Bool {
+		if #available(iOS 13.0, *), let scene = ftPreferredWindowScene {
+			// iPhone hides its status bar automatically in landscape, even when the app wants it visible.
+			if UIDevice.current.userInterfaceIdiom == .phone,
+			   scene.coordinateSpace.bounds.width > scene.coordinateSpace.bounds.height,
+			   let mainWindow = scene.windows.first(where: { $0 != indicatorWindow && $0.isKeyWindow })
+				?? scene.windows.first(where: { $0 != indicatorWindow && !$0.isHidden }) {
+				return Self.statusBarHidden(from: mainWindow.rootViewController)
+			}
+			return scene.statusBarManager?.isStatusBarHidden ?? false
+		}
+		// Non-scene apps (UIScene API not adopted): read via KVC to avoid the
+		// UIApplication.isStatusBarHidden deprecation warning while keeping correct behaviour.
+		return value(forKey: "isStatusBarHidden") as? Bool ?? false
+	}
+
+	private func ftApplyTintColor(to indicator: FTLinearActivityIndicator) {
+		if #available(iOS 13.0, *) {
+			// Traverse the main window's VC hierarchy via childForStatusBarStyle instead of
+			// statusBarManager.statusBarStyle, which can be polluted by the indicator window's
+			// own rootViewController returning .default.
+			let style = resolvedStatusBarStyle
+			indicator.tintColor = switch style {
+			case .lightContent: .white
+			case .darkContent: .black
+			default: indicatorWindow?.traitCollection.userInterfaceStyle == .dark ? .white : .black
+			}
+		} else {
+			indicator.tintColor = statusBarStyle == .default ? UIColor.black : UIColor.white
+		}
 	}
 
 	// notched iPhones differ in corner radius and right notch width
@@ -107,12 +143,17 @@ extension UIApplication {
 	}
 
 
-	@objc var ft_networkActivityIndicatorVisible: Bool {
+	@objc public var ftNetworkActivityIndicatorVisible: Bool {
+		get { value(forKey: "networkActivityIndicatorVisible") as? Bool ?? false }
+		set { setValue(newValue, forKey: "networkActivityIndicatorVisible") }
+	}
+
+	@objc private var ftSwizzledNetworkActivityIndicatorVisible: Bool {
 		get {
 			objc_getAssociatedObject(self, &AssociatedKeys.indicatorVisibleKey) as? Bool ?? false
 		}
 		set {
-			self.ft_networkActivityIndicatorVisible = newValue // original implementation
+			self.ftSwizzledNetworkActivityIndicatorVisible = newValue // original implementation
 			objc_setAssociatedObject(self, &AssociatedKeys.indicatorVisibleKey, newValue, objc_AssociationPolicy.OBJC_ASSOCIATION_ASSIGN)
 			
 			if newValue {
@@ -154,21 +195,9 @@ extension UIApplication {
 			}
 			guard let indicator = indicatorWindow?.rootViewController?.view.subviews.first as? FTLinearActivityIndicator else {return}
 			ftLayoutLinearNetworkActivityIndicator()
-			if #available(iOS 13.0, *) {
-				// Traverse the main window's VC hierarchy via childForStatusBarStyle instead of
-				// statusBarManager.statusBarStyle, which can be polluted by the indicator window's
-				// own rootViewController returning .default.
-				let style = resolvedStatusBarStyle
-				indicator.tintColor = switch style {
-				case .lightContent: .white
-				case .darkContent: .black
-				default: indicatorWindow?.traitCollection.userInterfaceStyle == .dark ? .white : .black
-				}
-			} else {
-				indicator.tintColor = statusBarStyle == .default ? UIColor.black : UIColor.white
-			}
+			ftApplyTintColor(to: indicator)
 			if newValue {
-				indicatorWindow?.isHidden = self.isStatusBarHidden
+				indicatorWindow?.isHidden = self.ftIsStatusBarHidden
 				indicator.isHidden = false
 				indicator.alpha = 1
 			} else {
@@ -176,8 +205,8 @@ extension UIApplication {
 					indicator.alpha = 0
 				}) { (finished) in
 					if (finished) {
-						indicator.isHidden = !self.isNetworkActivityIndicatorVisible  // might have changed in the meantime
-						self.indicatorWindow?.isHidden = !self.isNetworkActivityIndicatorVisible || self.isStatusBarHidden
+						indicator.isHidden = !self.ftCurrentIndicatorVisible  // might have changed in the meantime
+						self.indicatorWindow?.isHidden = !self.ftCurrentIndicatorVisible || self.ftIsStatusBarHidden
 					}
 				}
 			}
@@ -210,7 +239,7 @@ extension UIApplication {
 		// iPads have no sensor housing: show the indicator on top of the Wi-Fi and battery icons
 		// (percentage, battery icon and margin take up roughly 115 pt) in the 24 pt status bar.
 		if isPad {
-			frame = CGRect(x: bounds.width - 65, y: 3, width: 50, height: 3.5)
+			frame = CGRect(x: bounds.width - 105, y: 3, width: 80, height: 3.5)
 		}
 		// In landscape, and on the Duo in all orientations, the sensor housing is centered horizontally.
 		// In iPhone compatibility mode on an iPad, there is no sensor housing either: always center.
@@ -225,8 +254,10 @@ extension UIApplication {
 	}
 
 	func ftUpdateNetworkActivityIndicatorAppearance() {
-		self.indicatorWindow?.isHidden = !self.isNetworkActivityIndicatorVisible || self.isStatusBarHidden
-		isNetworkActivityIndicatorVisible = isNetworkActivityIndicatorVisible
+		self.indicatorWindow?.isHidden = !ftCurrentIndicatorVisible || self.ftIsStatusBarHidden
+		guard let indicator = indicatorWindow?.rootViewController?.view.subviews.first as? FTLinearActivityIndicator else { return }
+		ftLayoutLinearNetworkActivityIndicator()
+		ftApplyTintColor(to: indicator)
 	}
 
 	@available(iOS 13.0, *)
@@ -244,6 +275,14 @@ extension UIApplication {
 			return statusBarStyle(from: child)
 		}
 		return vc.preferredStatusBarStyle
+	}
+
+	static func statusBarHidden(from vc: UIViewController?) -> Bool {
+		guard let vc else { return false }
+		if let child = vc.childForStatusBarHidden {
+			return statusBarHidden(from: child)
+		}
+		return vc.prefersStatusBarHidden
 	}
 	#endif
 }
@@ -272,6 +311,9 @@ extension UIViewController {
 			UIApplication.shared.ftLayoutLinearNetworkActivityIndicator()
 		}, completion: { _ in
 			UIApplication.shared.ftLayoutLinearNetworkActivityIndicator()
+			// Re-evaluate visibility with final bounds: setNeedsStatusBarAppearanceUpdate may
+			// have fired mid-rotation before the new bounds were in place.
+			UIApplication.shared.ftUpdateNetworkActivityIndicatorAppearance()
 		})
 	}
 

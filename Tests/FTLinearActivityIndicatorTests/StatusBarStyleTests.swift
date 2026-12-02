@@ -4,6 +4,13 @@ import XCTest
 @available(iOS 13.0, *)
 final class StatusBarStyleTests: XCTestCase {
 
+    func testStatusBarHiddenFollowsChildPreference() {
+        let child = HiddenStatusBarViewController()
+        let container = HiddenStatusBarContainerViewController(child: child)
+        XCTAssertTrue(UIApplication.statusBarHidden(from: container))
+        XCTAssertFalse(UIApplication.statusBarHidden(from: UIViewController()))
+    }
+
     func testNilViewControllerReturnsDefault() {
         XCTAssertEqual(UIApplication.statusBarStyle(from: nil), .default)
     }
@@ -47,6 +54,21 @@ final class StatusBarStyleTests: XCTestCase {
 }
 
 // MARK: - Helpers
+
+private class HiddenStatusBarViewController: UIViewController {
+    override var prefersStatusBarHidden: Bool { true }
+}
+
+private class HiddenStatusBarContainerViewController: UIViewController {
+    let child: UIViewController
+    init(child: UIViewController) {
+        self.child = child
+        super.init(nibName: nil, bundle: nil)
+        addChild(child)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override var childForStatusBarHidden: UIViewController? { child }
+}
 
 @available(iOS 13.0, *)
 private class LightContentViewController: UIViewController {

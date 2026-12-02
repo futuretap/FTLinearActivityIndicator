@@ -28,7 +28,7 @@ class ViewController: UIViewController {
 
 	@IBAction func toggle(_ sender: Any) {
 #if (swift(<5.9) || !os(visionOS))
-		UIApplication.shared.isNetworkActivityIndicatorVisible = !UIApplication.shared.isNetworkActivityIndicatorVisible
+		UIApplication.shared.ftNetworkActivityIndicatorVisible = !UIApplication.shared.ftNetworkActivityIndicatorVisible
 #endif
 	}
 
