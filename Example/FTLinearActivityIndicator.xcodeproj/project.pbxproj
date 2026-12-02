@@ -41,6 +41,7 @@
 		607FACDF1AFB9204008FA782 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/LaunchScreen.xib; sourceTree = "<group>"; };
 		A1B2C3D41F0000010000AA02 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		AAC46FFA2A80FFD500FE06C7 /* FTLinearActivityIndicator */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FTLinearActivityIndicator; path = ..; sourceTree = "<group>"; };
+		AAEDD9B730C0462E00A5E63A /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		B1B2C3D41F00000200000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		B1B2C3D41F00000200000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1B2C3D41F00000200000003 /* FTLinearActivityIndicator_Example_NoScene.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FTLinearActivityIndicator_Example_NoScene.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -80,6 +81,7 @@
 		607FACC71AFB9204008FA782 = {
 			isa = PBXGroup;
 			children = (
+				AAEDD9B730C0462E00A5E63A /* AGENTS.md */,
 				AAC46FF92A80FFD500FE06C7 /* Packages */,
 				607FACD21AFB9204008FA782 /* Example for FTLinearActivityIndicator */,
 				B1B2C3D41F0000020000000B /* Example without UIScene */,
