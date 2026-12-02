@@ -24,5 +24,5 @@ let package = Package(
             dependencies: ["FTLinearActivityIndicator"],
             path: "Tests/FTLinearActivityIndicatorTests")
     ],
-    swiftLanguageVersions: [.v5]
+	swiftLanguageModes: [.v5]
 )
