@@ -16,7 +16,13 @@ extension UIApplication {
 			configureLinearNetworkActivityIndicator()
 		}
 		// detect notch (iPhone) or home indicator (iPad)
-		if let window = shared.windows.first, window.safeAreaInsets.bottom > 0.0 {
+		let window: UIWindow?
+		if #available(iOS 13.0, *) {
+			window = shared.ftPreferredWindowScene?.windows.first ?? shared.delegate?.window ?? nil
+		} else {
+			window = shared.windows.first
+		}
+		if let window, window.safeAreaInsets.bottom > 0.0 {
 			configureLinearNetworkActivityIndicator()
 		}
 #endif
@@ -248,7 +254,22 @@ extension UIApplication {
 		if isCentered {
 			frame.origin.x = ((bounds.width - frame.width) / 2).rounded()
 		}
+		// The outer display has a circular camera near its top-right corner.
+		let screen = window.screen
+		let screenBounds = screen.fixedCoordinateSpace.bounds
+		let isDuoOuterDisplay = modelName == .iPhoneDuo && min(screenBounds.width, screenBounds.height) < 550
+		var circularRotation: CGFloat = 0
+		if isDuoOuterDisplay {
+			let target = CGPoint(x: screenBounds.maxX - 48, y: screenBounds.minY + 47.5)
+			let center = window.convert(target, from: screen.fixedCoordinateSpace)
+			let top = window.convert(CGPoint(x: target.x, y: target.y - 1), from: screen.fixedCoordinateSpace)
+			circularRotation = ((atan2(top.y - center.y, top.x - center.x) + .pi / 2) / (.pi / 2)).rounded() * (.pi / 2)
+			let diameter: CGFloat = 66
+			frame = CGRect(x: center.x - diameter / 2, y: center.y - diameter / 2, width: diameter, height: diameter)
+		}
 		indicator.frame = frame
+		indicator.circularRotation = circularRotation
+		indicator.circular = isDuoOuterDisplay
 		// Keep the position correct if the window is resized before the next layout pass.
 		indicator.autoresizingMask = isCentered ? [.flexibleLeftMargin, .flexibleRightMargin] : [.flexibleLeftMargin]
 	}

@@ -11,9 +11,11 @@ Since iOS 18, network activity indicator is no longer displayed. iPhones with a 
 This framework brings it back by placing an activity indicator in the upper right of the screen on top of the
 regular status bar items (on top of the clock on iPhone SE running iOS 18+).
 
-Since a circular indicator wouldn't fit, a rectangular [KITT scanner](https://giphy.com/gifs/80s-nbc-knight-rider-Bo2WsocASVBm0)-like indicator with a gradient is shown. The indicator UI can be used standalone or as a "fix" for the iOS network activity indicator (using the existing API).
+A rectangular [KITT scanner](https://giphy.com/gifs/80s-nbc-knight-rider-Bo2WsocASVBm0)-like gradient moves across the status bar. On iPhone Duo in the compact pose, it follows a short arc around the outer camera and adapts to the device orientation. The indicator UI can be used standalone or as a "fix" for the iOS network activity indicator (using the existing API).
 
-<img src="https://github.com/futuretap/FTLinearActivityIndicator/blob/master/screenshot.gif?raw=true">
+| iPhone 18 Pro | iPhone Duo, compact |
+| --- | --- |
+| [<img src="media/iphone-18-pro.gif" width="300" alt="iPhone 18 Pro activity indicator">](media/iphone-18-pro.mp4) | [<img src="media/iphone-duo-compact.gif" width="300" alt="iPhone Duo compact activity indicator">](media/iphone-duo-compact.mp4) |
 
 ## Integration
 ### As a fix for the system network activity indicator
