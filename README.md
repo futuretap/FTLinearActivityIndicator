@@ -24,7 +24,10 @@ In your app delegate's `didFinishLaunching` method, **after** initializing the w
 
     UIApplication.configureLinearNetworkActivityIndicatorIfNeeded()
 
-Then, use the standard network activity indicator as usual.
+Then, use the standard network activity indicator as usual. To avoid calling the deprecated API, use `UIApplication.shared.ftNetworkActivityIndicatorVisible` instead:
+
+    UIApplication.shared.ftNetworkActivityIndicatorVisible = true
+    // Set it to false when network activity ends.
 
 ### As a standalone view
 
@@ -39,7 +42,9 @@ Include a `FTLinearActivityIndicator` view in your storyboard or instantiate it 
 
 ## Requirements
 
-- iOS 12 or higher (iOS 11 is supported until version 1.6)
+- Version 3.1 and later: iOS 13 or higher
+- Versions 1.7 through 3.0.1: iOS 12 or higher
+- Version 1.6: iOS 11 or higher
 - compiles for Mac Catalyst or visionOS (without network activity indicator)
 
 ## Installation
