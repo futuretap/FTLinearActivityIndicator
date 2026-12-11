@@ -28,10 +28,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "607FACE41AFB9204008FA782"
-               BuildableName = "FTLinearActivityIndicator_Tests.xctest"
-               BlueprintName = "FTLinearActivityIndicator_Tests"
-               ReferencedContainer = "container:FTLinearActivityIndicator.xcodeproj">
+               BlueprintIdentifier = "FTLinearActivityIndicatorTests"
+               BuildableName = "FTLinearActivityIndicatorTests"
+               BlueprintName = "FTLinearActivityIndicatorTests"
+               ReferencedContainer = "container:../">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -55,10 +55,10 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "607FACE41AFB9204008FA782"
-               BuildableName = "FTLinearActivityIndicator_Tests.xctest"
-               BlueprintName = "FTLinearActivityIndicator_Tests"
-               ReferencedContainer = "container:FTLinearActivityIndicator.xcodeproj">
+               BlueprintIdentifier = "FTLinearActivityIndicatorTests"
+               BuildableName = "FTLinearActivityIndicatorTests"
+               BlueprintName = "FTLinearActivityIndicatorTests"
+               ReferencedContainer = "container:../">
             </BuildableReference>
          </TestableReference>
       </Testables>
