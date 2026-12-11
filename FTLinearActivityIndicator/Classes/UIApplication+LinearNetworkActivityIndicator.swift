@@ -42,6 +42,7 @@ extension UIApplication {
 	private struct AssociatedKeys {
 		static var indicatorWindowKey: UInt8 = 0
 		static var indicatorVisibleKey: UInt8 = 0
+		static var indicatorLayoutInProgressKey: UInt8 = 0
 	}
 
 	private var ftCurrentIndicatorVisible: Bool {
@@ -165,16 +166,12 @@ extension UIApplication {
 			if newValue {
 				if indicatorWindow == nil {
 					// The window covers the whole scene so UIKit resizes it on rotation and folding; it never receives touches.
-					let bounds: CGRect
 					// With the UIScene life cycle (iOS 13+), a window is only displayed if it is attached to a window scene.
 					if #available(iOS 13.0, *), let windowScene = ftPreferredWindowScene {
-						bounds = windowScene.coordinateSpace.bounds
 						indicatorWindow = FTIndicatorWindow(windowScene: windowScene)
 					} else {
-						bounds = UIScreen.main.bounds
-						indicatorWindow = FTIndicatorWindow(frame: bounds)
+						indicatorWindow = FTIndicatorWindow(frame: UIScreen.main.bounds)
 					}
-					indicatorWindow?.frame = bounds
 					indicatorWindow?.windowLevel = UIWindow.Level.statusBar + 1
 					indicatorWindow?.isUserInteractionEnabled = false
 					if #available(iOS 17.0, *) {
@@ -222,14 +219,12 @@ extension UIApplication {
 	func ftLayoutLinearNetworkActivityIndicator() {
 		guard let window = indicatorWindow,
 			  let indicator = window.rootViewController?.view.subviews.first as? FTLinearActivityIndicator else { return }
-		// The scene's coordinate space is the source of truth; the window frame might lag behind a rotation or fold.
-		var bounds = window.bounds
-		if #available(iOS 13.0, *), let windowScene = window.windowScene {
-			bounds = windowScene.coordinateSpace.bounds
-		}
-		if window.frame != bounds {
-			window.frame = bounds
-		}
+		// UIKit can synchronously trigger another trait or layout callback during layout.
+		guard objc_getAssociatedObject(self, &AssociatedKeys.indicatorLayoutInProgressKey) as? Bool != true else { return }
+		objc_setAssociatedObject(self, &AssociatedKeys.indicatorLayoutInProgressKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+		defer { objc_setAssociatedObject(self, &AssociatedKeys.indicatorLayoutInProgressKey, false, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
+		// UIKit sizes scene windows on rotation and folding; lay out in the window's own coordinates.
+		let bounds = window.bounds
 
 		let modelName = UIDevice.current.ftModelName
 		let config = modelName.flatMap { Self.indicatorLayouts[$0] } ?? (84, 36)
